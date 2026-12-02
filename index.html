@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HydroCalc Pro 2.0 — Engenharia & Cálculo Numérico</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --primary: #0f4c81;
+      --primary-dark: #072a49;
+      --accent: #0284c7;
+      --emerald: #059669;
+      --amber: #d97706;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", Roboto, Arial, sans-serif; }
+    body { background: var(--bg); color: var(--text); line-height: 1.5; }
+
+    header {
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary), var(--accent));
+      color: #fff;
+      padding: 22px 20px;
+      box-shadow: 0 4px 14px rgba(7, 42, 73, 0.25);
+    }
+    .header-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+    header h1 { font-size: 1.45rem; font-weight: 800; letter-spacing: -0.3px; }
+    header p { font-size: 0.9rem; opacity: 0.92; margin-top: 3px; }
+    .badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.18);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      margin-left: 6px;
+    }
+
+    .btn-pdf {
+      background: #fff;
+      color: var(--primary-dark);
+      border: none;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+      transition: transform 0.15s, background 0.15s;
+    }
+    .btn-pdf:hover { background: #e0f2fe; transform: translateY(-1px); }
+
+    .container {
+      max-width: 1320px;
+      margin: 22px auto;
+      padding: 0 16px 40px;
+      display: grid;
+      grid-template-columns: 390px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 980px) {
+      .container { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      margin-bottom: 16px;
+    }
+    .card h2 {
+      font-size: 1rem;
+      color: var(--primary);
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .form-group { margin-bottom: 12px; }
+    label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+    label span.val { color: var(--accent); font-weight: 700; }
+
+    select, input[type="number"] {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      background: #fff;
+      color: var(--text);
+    }
+    select:focus, input[type="number"]:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+    }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+
+    .btn-calc {
+      width: 100%;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #fff;
+      border: none;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    .btn-calc:hover { opacity: 0.93; }
+
+    /* KPIs */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .metric {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 11px 12px;
+    }
+    .metric.highlight { background: #eff6ff; border-left-color: var(--primary); }
+    .metric.green { background: #ecfdf5; border-left-color: var(--emerald); }
+    .metric .m-label { font-size: 0.74rem; color: var(--muted); text-transform: uppercase; font-weight: 700; }
+    .metric .m-value { font-size: 1.18rem; font-weight: 800; color: var(--primary-dark); margin-top: 2px; }
+    .metric .m-sub { font-size: 0.76rem; color: var(--muted); }
+
+    /* Abas */
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      border-bottom: 2px solid var(--border);
+      margin-bottom: 16px;
+      padding-bottom: 8px;
+    }
+    .tab-btn {
+      background: #f1f5f9;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* Geometrias */
+    .shapes-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+    }
+    .shape-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      background: #fcfdff;
+      text-align: center;
+    }
+    .shape-box h3 { font-size: 0.95rem; color: var(--primary); margin-bottom: 4px; }
+    .shape-box .dims { font-size: 0.82rem; color: var(--muted); margin-bottom: 8px; min-height: 54px; }
+    .shape-box svg { width: 100%; max-width: 220px; height: 170px; }
+
+    .chart-box { height: 260px; margin-bottom: 16px; }
+
+    .table-wrap { overflow-x: auto; max-height: 260px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; margin-top: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th, td { padding: 8px 10px; text-align: center; border-bottom: 1px solid var(--border); }
+    th { background: #f1f5f9; color: var(--primary-dark); position: sticky; top: 0; font-weight: 700; }
+
+    .info-banner {
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      color: #0369a1;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      margin-bottom: 14px;
+    }
+
+    @media print {
+      .btn-pdf, .btn-calc, .inputs-col, .tabs { display: none !important; }
+      .container { grid-template-columns: 1fr; max-width: 100%; }
+      .tab-content { display: block !important; margin-bottom: 24px; }
+      body { background: #fff; }
+      .card { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div>
+        <h1>💧 HydroCalc Pro 2.0 <span class="badge">CÁLCULO NUMÉRICO</span></h1>
+        <p>Dimensionamento Hidráulico (NBR 5626) • Newton-Raphson vs. Bisseção • Integração Numérica (Simpson 1/3) • Custos</p>
+      </div>
+      <button class="btn-pdf" onclick="window.print()">📄 Gerar Relatório PDF</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- COLUNA ESQUERDA: PARÂMETROS -->
+    <section class="inputs-col">
+      <div class="card">
+        <h2>🏢 1. Demanda e Ocupação</h2>
+        <div class="form-group">
+          <label for="tipoEdificacao">Tipo de Edificação (NBR 5626)</label>
+          <select id="tipoEdificacao" onchange="aplicarSugestaoTipo()">
+            <option value="150">Casa / Residência Padrão (150 L/hab.dia)</option>
+            <option value="200" selected>Prédio Residencial / Apartamentos (200 L/hab.dia)</option>
+            <option value="250">Hotel / Hospital / Alto Padrão (250 L/pessoa.dia)</option>
+            <option value="50">Escritório / Edifício Comercial (50 L/pessoa.dia)</option>
+            <option value="50">Escola / Universidade (50 L/aluno.dia)</option>
+            <option value="custom">Personalizado</option>
+          </select>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="pessoas">População (pessoas)</label>
+            <input type="number" id="pessoas" value="120" min="1" step="1" />
+          </div>
+          <div class="form-group">
+            <label for="litrosDia">Consumo (L/dia)</label>
+            <input type="number" id="litrosDia" value="200" min="1" step="1" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="diasReserva">Autonomia de Reserva <span class="val" id="valDias">2.0 dias</span></label>
+          <input type="range" id="diasReserva" min="1" max="10" step="0.5" value="2" oninput="atualizarLabels()" />
+        </div>
+
+        <div class="form-group">
+          <label for="pctIncendio">Reserva Técnica de Incêndio (RTI) <span class="val" id="valInc">20%</span></label>
+          <input type="range" id="pctIncendio" min="0" max="50" step="5" value="20" oninput="atualizarLabels()" />
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>📐 2. Geometria e Hidráulica</h2>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="relacaoHD">Razão H/D (Cilindro)</label>
+            <input type="number" id="relacaoHD" value="1.4" min="0.4" max="4.0" step="0.1" />
+          </div>
+          <div class="form-group">
+            <label for="inclinacaoCone">Abertura Cone (m/m)</label>
+            <input type="number" id="inclinacaoCone" value="0.20" min="0.05" max="0.80" step="0.05" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="espessuraCm">Parede Concreto (cm)</label>
+            <input type="number" id="espessuraCm" value="12" min="5" max="35" step="1" />
+          </div>
+          <div class="form-group">
+            <label for="diametroSaidaMm">Tubo Saída (mm)</label>
+            <input type="number" id="diametroSaidaMm" value="50" min="20" max="200" step="5" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="custoM3Concreto">Custo Concreto Armado (R$/m³) <span class="val" id="valCusto">R$ 850</span></label>
+          <input type="range" id="custoM3Concreto" min="400" max="2000" step="50" value="850" oninput="atualizarLabels()" />
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🧮 3. Parâmetros Numéricos</h2>
+        <div class="form-group">
+          <label for="toleranciaExp">Tolerância de Erro (ε) <span class="val" id="valTol">1e-6</span></label>
+          <input type="range" id="toleranciaExp" min="2" max="12" step="1" value="6" oninput="atualizarLabels()" />
+        </div>
+        <button class="btn-calc" onclick="calcularTudo()">🚀 Executar Simulação Completa</button>
+      </div>
+    </section>
+
+    <!-- COLUNA DIREITA: DASHBOARD E ABAS -->
+    <section>
+      <div class="card">
+        <h2>📊 Resumo Hidráulico e Distribuição (NBR 5626)</h2>
+        <div class="metrics-grid">
+          <div class="metric">
+            <div class="m-label">Consumo Diário</div>
+            <div class="m-value" id="resConsumoDia">--</div>
+            <div class="m-sub" id="resConsumoDiaM3">--</div>
+          </div>
+          <div class="metric">
+            <div class="m-label">Reserva Consumo</div>
+            <div class="m-value" id="resBase">--</div>
+            <div class="m-sub" id="resBaseL">--</div>
+          </div>
+          <div class="metric">
+            <div class="m-label">Reserva Incêndio</div>
+            <div class="m-value" id="resExtra">--</div>
+            <div class="m-sub" id="resExtraL">--</div>
+          </div>
+          <div class="metric highlight">
+            <div class="m-label">Volume Total Projeto</div>
+            <div class="m-value" id="resTotal">--</div>
+            <div class="m-sub" id="resTotalL">--</div>
+          </div>
+          <div class="metric green">
+            <div class="m-label">Inferior (60%) / Sup. (40%)</div>
+            <div class="m-value" id="resDivisao">--</div>
+            <div class="m-sub">Distribuição predial sugerida</div>
+          </div>
+        </div>
+
+        <!-- NAVEGAÇÃO POR ABAS -->
+        <div class="tabs">
+          <button class="tab-btn active" onclick="abrirAba(event, 'abaGeometrias')">1. Geometrias Dimensionadas</button>
+          <button class="tab-btn" onclick="abrirAba(event, 'abaMetodos')">2. Newton-Raphson vs. Bisseção</button>
+          <button class="tab-btn" onclick="abrirAba(event, 'abaEsvaziamento')">3. Esvaziamento (Simpson 1/3)</button>
+          <button class="tab-btn" onclick="abrirAba(event, 'abaCustos')">4. Materiais e Custos</button>
+        </div>
+
+        <!-- ABA 1: GEOMETRIAS -->
+        <div id="abaGeometrias" class="tab-content active">
+          <div class="info-banner">
+            Todas as dimensões internas e externas abaixo foram calculadas numericamente descontando a espessura das paredes e considerando <strong>10% de borda livre</strong> de segurança no topo.
+          </div>
+          <div class="shapes-grid">
+            <div class="shape-box">
+              <h3>🟦 Reservatório Cúbico</h3>
+              <div class="dims" id="dimsCubo">--</div>
+              <svg id="svgCubo" viewBox="0 0 240 180"></svg>
+            </div>
+            <div class="shape-box">
+              <h3>🔵 Reservatório Cilíndrico</h3>
+              <div class="dims" id="dimsCilindro">--</div>
+              <svg id="svgCilindro" viewBox="0 0 240 180"></svg>
+            </div>
+            <div class="shape-box">
+              <h3>📐 Tronco de Cone (Taça)</h3>
+              <div class="dims" id="dimsCone">--</div>
+              <svg id="svgCone" viewBox="0 0 240 180"></svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- ABA 2: NEWTON vs BISSEÇÃO -->
+        <div id="abaMetodos" class="tab-content">
+          <div class="info-banner" id="bannerConvergencia">Comparando eficiência numérica...</div>
+          <div class="chart-box">
+            <canvas id="graficoErro"></canvas>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Iteração (k)</th>
+                  <th>Newton: D_k (m)</th>
+                  <th>Newton: Erro Relativo</th>
+                  <th>Bisseção: Ponto Médio (m)</th>
+                  <th>Bisseção: Erro Relativo</th>
+                </tr>
+              </thead>
+              <tbody id="tabelaComparacao"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ABA 3: INTEGRAÇÃO NUMÉRICA (SIMPSON 1/3) -->
+        <div id="abaEsvaziamento" class="tab-content">
+          <div class="info-banner" id="bannerEsvaziamento">Calculando tempo de esvaziamento...</div>
+          <div class="chart-box">
+            <canvas id="graficoEsvaziamento"></canvas>
+          </div>
+        </div>
+
+        <!-- ABA 4: CUSTOS E MATERIAIS -->
+        <div id="abaCustos" class="tab-content">
+          <div class="info-banner">
+            Comparativo de área superficial de fôrma/impermeabilização, volume de concreto armado nas paredes/lajes e custo estimado para o mesmo volume útil.
+          </div>
+          <div class="table-wrap" style="max-height: none;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Geometria</th>
+                  <th>Área Interna Molhada (m²)</th>
+                  <th>Volume de Concreto (m³)</th>
+                  <th>Custo Estimado Estrutura (R$)</th>
+                  <th>Eficiência Econômica</th>
+                </tr>
+              </thead>
+              <tbody id="tabelaCustos"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let chartErro = null;
+    let chartEsvaz = null;
+
+    function abrirAba(evt, idAba) {
+      document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(el => el.classList.remove("active"));
+      document.getElementById(idAba).classList.add("active");
+      evt.currentTarget.classList.add("active");
+    }
+
+    function atualizarLabels() {
+      document.getElementById("valDias").textContent = `${parseFloat(document.getElementById("diasReserva").value).toFixed(1)} dia(s)`;
+      document.getElementById("valInc").textContent = `${document.getElementById("pctIncendio").value}%`;
+      document.getElementById("valCusto").textContent = `R$ ${document.getElementById("custoM3Concreto").value}`;
+      document.getElementById("valTol").textContent = `1e-${document.getElementById("toleranciaExp").value}`;
+    }
+
+    function aplicarSugestaoTipo() {
+      const val = document.getElementById("tipoEdificacao").value;
+      if (val !== "custom") {
+        document.getElementById("litrosDia").value = val;
+        calcularTudo();
+      }
+    }
+
+    // 1. Método de Newton-Raphson
+    function newtonRaphson(f, df, x0, tol, maxIter = 60) {
+      let x = x0;
+      const hist = [];
+      for (let k = 1; k <= maxIter; k++) {
+        const fx = f(x);
+        const dfx = df(x);
+        if (Math.abs(dfx) < 1e-14) break;
+        const xNovo = x - fx / dfx;
+        const erro = xNovo !== 0 ? Math.abs((xNovo - x) / xNovo) : 0;
+        hist.push({ iter: k, x: xNovo, fx, erro });
+        x = xNovo;
+        if (erro < tol) break;
+      }
+      return { raiz: x, hist };
+    }
+
+    // 2. Método da Bisseção
+    function bissecao(f, a, b, tol, maxIter = 80) {
+      let fa = f(a);
+      let fb = f(b);
+      const hist = [];
+      let mAnt = a;
+      for (let k = 1; k <= maxIter; k++) {
+        const m = 0.5 * (a + b);
+        const fm = f(m);
+        const erro = k === 1 ? 1.0 : Math.abs((m - mAnt) / m);
+        hist.push({ iter: k, x: m, fx: fm, erro });
+        if (erro < tol || Math.abs(fm) < 1e-12) {
+          return { raiz: m, hist };
+        }
+        if (fa * fm < 0) {
+          b = m;
+          fb = fm;
+        } else {
+          a = m;
+          fa = fm;
+        }
+        mAnt = m;
+      }
+      return { raiz: 0.5 * (a + b), hist };
+    }
+
+    // 3. Integração Numérica: Regra de Simpson 1/3 Composta
+    function simpson13(func, a, b, n = 100) {
+      if (n % 2 !== 0) n++;
+      const h = (b - a) / n;
+      let soma = func(a) + func(b);
+      for (let i = 1; i < n; i++) {
+        const x = a + i * h;
+        soma += (i % 2 === 0 ? 2 : 4) * func(x);
+      }
+      return (h / 3.0) * soma;
+    }
+
+    function desenharSVG(id, tipo, d1, d2, h, textoBase, textoAlt) {
+      const svg = document.getElementById(id);
+      const maxW = 150, maxH = 125;
+      const escala = Math.min(maxW / Math.max(d1, d2, 0.5), maxH / Math.max(h, 0.5));
+      const hPx = h * escala;
+      const y0 = 150 - hPx;
+      const aguaH = hPx * 0.85;
+      const aguaY = y0 + (hPx - aguaH);
+
+      if (tipo === "cone") {
+        const w1 = d1 * escala;
+        const w2 = d2 * escala;
+        const wAgua = (d1 + (d2 - d1) * 0.85) * escala;
+        const xBaseL = (240 - w1) / 2, xBaseR = (240 + w1) / 2;
+        const xTopL = (240 - w2) / 2, xTopR = (240 + w2) / 2;
+        const xAgL = (240 - wAgua) / 2, xAgR = (240 + wAgua) / 2;
+
+        svg.innerHTML = `
+          <polygon points="${xBaseL},150 ${xBaseR},150 ${xAgR},${aguaY} ${xAgL},${aguaY}" fill="rgba(14,165,233,0.38)" stroke="#0284c7" stroke-width="1.5"/>
+          <polygon points="${xBaseL},150 ${xBaseR},150 ${xTopR},${y0} ${xTopL},${y0}" fill="none" stroke="#0f172a" stroke-width="3"/>
+          <text x="120" y="170" text-anchor="middle" font-size="10.5" fill="#334155" font-weight="600">${textoBase}</text>
+          <text x="${Math.max(10, xTopL - 6)}" y="${y0 + hPx/2}" text-anchor="end" font-size="10" fill="#0f4c81" font-weight="600">${textoAlt}</text>
+        `;
+      } else {
+        const wPx = d1 * escala;
+        const x0 = (240 - wPx) / 2;
+        svg.innerHTML = `
+          <rect x="${x0}" y="${aguaY}" width="${wPx}" height="${aguaH}" fill="rgba(14,165,233,0.38)" stroke="#0284c7" stroke-width="1.5" />
+          <rect x="${x0}" y="${y0}" width="${wPx}" height="${hPx}" fill="none" stroke="#0f172a" stroke-width="3" rx="2" />
+          <text x="120" y="170" text-anchor="middle" font-size="10.5" fill="#334155" font-weight="600">${textoBase}</text>
+          <text x="${Math.max(10, x0 - 6)}" y="${y0 + hPx/2}" text-anchor="end" font-size="10" fill="#0f4c81" font-weight="600">${textoAlt}</text>
+        `;
+      }
+    }
+
+    function calcularTudo() {
+      atualizarLabels();
+      const pessoas = parseFloat(document.getElementById("pessoas").value);
+      const litrosDia = parseFloat(document.getElementById("litrosDia").value);
+      const dias = parseFloat(document.getElementById("diasReserva").value);
+      const pctInc = parseFloat(document.getElementById("pctIncendio").value);
+      const hd = parseFloat(document.getElementById("relacaoHD").value);
+      const kCone = parseFloat(document.getElementById("inclinacaoCone").value);
+      const esp = parseFloat(document.getElementById("espessuraCm").value) / 100.0;
+      const diamSaida = parseFloat(document.getElementById("diametroSaidaMm").value) / 1000.0;
+      const custoConcreto = parseFloat(document.getElementById("custoM3Concreto").value);
+      const tol = Math.pow(10, -parseFloat(document.getElementById("toleranciaExp").value));
+
+      if (!(pessoas > 0 && litrosDia > 0 && dias > 0)) return;
+
+      // Demanda e Volumes
+      const consumoDiarioL = pessoas * litrosDia;
+      const volBase = (consumoDiarioL * dias) / 1000.0;
+      const volInc = volBase * (pctInc / 100.0);
+      const volTotal = volBase + volInc;
+      const volProjeto = volTotal * 1.10; // +10% borda livre
+
+      document.getElementById("resConsumoDia").textContent = `${consumoDiarioL.toLocaleString("pt-BR")} L/dia`;
+      document.getElementById("resConsumoDiaM3").textContent = `${(consumoDiarioL / 1000).toFixed(2)} m³/dia`;
+      document.getElementById("resBase").textContent = `${volBase.toFixed(2)} m³`;
+      document.getElementById("resBaseL").textContent = `${(volBase * 1000).toLocaleString("pt-BR", {maximumFractionDigits: 0})} L`;
+      document.getElementById("resExtra").textContent = `${volInc.toFixed(2)} m³`;
+      document.getElementById("resExtraL").textContent = `${(volInc * 1000).toLocaleString("pt-BR", {maximumFractionDigits: 0})} L`;
+      document.getElementById("resTotal").textContent = `${volTotal.toFixed(2)} m³`;
+      document.getElementById("resTotalL").textContent = `${(volTotal * 1000).toLocaleString("pt-BR", {maximumFractionDigits: 0})} L (+10% borda)`;
+      document.getElementById("resDivisao").textContent = `${(volTotal * 0.6).toFixed(1)} / ${(volTotal * 0.4).toFixed(1)} m³`;
+
+      // 1. CÚBICO: (L - 2*esp)^3 - volProjeto = 0
+      const fCubo = L => Math.pow(L - 2 * esp, 3) - volProjeto;
+      const dfCubo = L => 3 * Math.pow(L - 2 * esp, 2);
+      const resCubo = newtonRaphson(fCubo, dfCubo, Math.cbrt(volProjeto) + 2 * esp + 0.5, tol);
+      const L_ext = resCubo.raiz;
+      const L_int = L_ext - 2 * esp;
+
+      // 2. CILÍNDRICO: (pi * hd / 4) * (D - 2*esp)^3 - volProjeto = 0
+      const fatCil = (Math.PI * hd) / 4.0;
+      const fCil = D => fatCil * Math.pow(D - 2 * esp, 3) - volProjeto;
+      const dfCil = D => 3 * fatCil * Math.pow(D - 2 * esp, 2);
+      const resCilNewton = newtonRaphson(fCil, dfCil, Math.cbrt(volProjeto / fatCil) + 2 * esp + 1.0, tol);
+      const resCilBiss = bissecao(fCil, 2 * esp + 0.05, Math.cbrt(volProjeto / fatCil) * 3 + 5, tol);
+
+      const D_ext = resCilNewton.raiz;
+      const D_int = D_ext - 2 * esp;
+      const H_int = hd * D_int;
+      const H_ext = H_int + 2 * esp;
+
+      // 3. TRONCO DE CONE: Raio menor R1 = 0.6 * H, Raio maior R2 = R1 + kCone * H
+      // V(H) = (pi * H / 3) * (R1^2 + R1*R2 + R2^2)
+      const fCone = H => {
+        const R1 = 0.55 * H;
+        const R2 = R1 + kCone * H;
+        return (Math.PI * H / 3.0) * (R1 * R1 + R1 * R2 + R2 * R2) - volProjeto;
+      };
+      const dfCone = H => {
+        const epsH = 1e-6;
+        return (fCone(H + epsH) - fCone(H - epsH)) / (2 * epsH);
+      };
+      const resCone = newtonRaphson(fCone, dfCone, Math.cbrt(volProjeto) + 0.5, tol);
+      const H_cone = resCone.raiz;
+      const D1_cone = 2 * (0.55 * H_cone);
+      const D2_cone = 2 * (0.55 * H_cone + kCone * H_cone);
+
+      // Atualiza Aba 1
+      document.getElementById("dimsCubo").innerHTML =
+        `Interno: <strong>${L_int.toFixed(2)} m</strong> × ${L_int.toFixed(2)} m × ${L_int.toFixed(2)} m<br/>` +
+        `Externo: ${L_ext.toFixed(2)} m (parede ${(esp*100).toFixed(0)} cm)`;
+
+      document.getElementById("dimsCilindro").innerHTML =
+        `Interno: Ø <strong>${D_int.toFixed(2)} m</strong> × Alt. <strong>${H_int.toFixed(2)} m</strong><br/>` +
+        `Externo: Ø ${D_ext.toFixed(2)} m × ${H_ext.toFixed(2)} m`;
+
+      document.getElementById("dimsCone").innerHTML =
+        `Base Ø <strong>${D1_cone.toFixed(2)} m</strong> | Topo Ø <strong>${D2_cone.toFixed(2)} m</strong><br/>` +
+        `Altura total: <strong>${H_cone.toFixed(2)} m</strong>`;
+
+      desenharSVG("svgCubo", "box", L_int, L_int, L_int, `L = ${L_int.toFixed(2)} m`, `H = ${L_int.toFixed(2)} m`);
+      desenharSVG("svgCilindro", "box", D_int, D_int, H_int, `Ø = ${D_int.toFixed(2)} m`, `H = ${H_int.toFixed(2)} m`);
+      desenharSVG("svgCone", "cone", D1_cone, D2_cone, H_cone, `Ø1=${D1_cone.toFixed(2)}m | Ø2=${D2_cone.toFixed(2)}m`, `H = ${H_cone.toFixed(2)} m`);
+
+      // Atualiza Aba 2: Newton vs Bisseção
+      document.getElementById("bannerConvergencia").innerHTML =
+        `Para encontrar o diâmetro do reservatório cilíndrico (<strong>D = ${D_ext.toFixed(4)} m</strong>), o <strong>Método de Newton-Raphson</strong> precisou de apenas <strong>${resCilNewton.hist.length} iterações</strong>, enquanto o <strong>Método da Bisseção</strong> precisou de <strong>${resCilBiss.hist.length} iterações</strong>.`;
+
+      const maxRows = Math.max(resCilNewton.hist.length, resCilBiss.hist.length);
+      let htmlComp = "";
+      for (let i = 0; i < maxRows; i++) {
+        const nRow = resCilNewton.hist[i];
+        const bRow = resCilBiss.hist[i];
+        htmlComp += `<tr>
+          <td>${i + 1}</td>
+          <td>${nRow ? nRow.x.toFixed(6) : "Convergiu ✓"}</td>
+          <td>${nRow ? nRow.erro.toExponential(2) : "-"}</td>
+          <td>${bRow ? bRow.x.toFixed(6) : "Convergiu ✓"}</td>
+          <td>${bRow ? bRow.erro.toExponential(2) : "-"}</td>
+        </tr>`;
+      }
+      document.getElementById("tabelaComparacao").innerHTML = htmlComp;
+
+      if (chartErro) chartErro.destroy();
+      const labelsIter = Array.from({ length: maxRows }, (_, i) => `It. ${i + 1}`);
+      chartErro = new Chart(document.getElementById("graficoErro").getContext("2d"), {
+        type: "line",
+        data: {
+          labels: labelsIter,
+          datasets: [
+            {
+              label: "Erro Relativo — Newton-Raphson",
+              data: labelsIter.map((_, i) => resCilNewton.hist[i] ? resCilNewton.hist[i].erro : null),
+              borderColor: "#0284c7",
+              backgroundColor: "#0284c7",
+              tension: 0.2
+            },
+            {
+              label: "Erro Relativo — Bisseção",
+              data: labelsIter.map((_, i) => resCilBiss.hist[i] ? resCilBiss.hist[i].erro : null),
+              borderColor: "#d97706",
+              backgroundColor: "#d97706",
+              tension: 0.2
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { type: "logarithmic", title: { display: true, text: "Erro Relativo (Escala Log)" } },
+            x: { title: { display: true, text: "Iteração" } }
+          }
+        }
+      });
+
+      // Atualiza Aba 3: Tempo de Esvaziamento via Regra de Simpson 1/3
+      // Lei de Torricelli: dt = - A_tanque / (Cd * A_orificio * sqrt(2 * g * y)) dy
+      const g = 9.81;
+      const Cd = 0.62;
+      const areaOrif = Math.PI * Math.pow(diamSaida / 2.0, 2);
+      const areaTanqueCil = Math.PI * Math.pow(D_int / 2.0, 2);
+      const yInicial = H_int * 0.90;
+      const yFinal = 0.02; // 2 cm residual para evitar divisão por zero
+
+      const integrando = y => areaTanqueCil / (Cd * areaOrif * Math.sqrt(2 * g * y));
+      const tempoSeg = simpson13(integrando, yFinal, yInicial, 100);
+      const tempoMin = tempoSeg / 60.0;
+
+      document.getElementById("bannerEsvaziamento").innerHTML =
+        `Integrando a equação diferencial da Lei de Torricelli pela <strong>Regra de Simpson 1/3 Composta</strong> (100 subintervalos, tubo de <strong>${(diamSaida*1000).toFixed(0)} mm</strong>, Cd = 0.62), o reservatório cilíndrico leva <strong>${tempoMin.toFixed(1)} minutos</strong> (${(tempoMin/60).toFixed(2)} horas) para esvaziar totalmente por gravidade.`;
+
+      const pontosTempo = [];
+      const pontosAltura = [];
+      for (let i = 0; i <= 20; i++) {
+        const yAtual = yInicial - (i / 20) * (yInicial - yFinal);
+        const tAtual = i === 0 ? 0 : simpson13(integrando, yAtual, yInicial, 60) / 60.0;
+        pontosTempo.push(tAtual.toFixed(1));
+        pontosAltura.push(yAtual.toFixed(2));
+      }
+
+      if (chartEsvaz) chartEsvaz.destroy();
+      chartEsvaz = new Chart(document.getElementById("graficoEsvaziamento").getContext("2d"), {
+        type: "line",
+        data: {
+          labels: pontosTempo,
+          datasets: [{
+            label: "Nível da Água no Reservatório (m)",
+            data: pontosAltura,
+            borderColor: "#059669",
+            backgroundColor: "rgba(5, 150, 105, 0.15)",
+            fill: true,
+            tension: 0.3
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { title: { display: true, text: "Tempo Decorrido (minutos)" } },
+            y: { title: { display: true, text: "Altura da Lâmina d'Água (m)" }, min: 0 }
+          }
+        }
+      });
+
+      // Atualiza Aba 4: Materiais e Custos
+      const areaCubo = 6 * L_int * L_int;
+      const volConcretoCubo = Math.pow(L_ext, 3) - Math.pow(L_int, 3);
+      const custoCubo = volConcretoCubo * custoConcreto;
+
+      const areaCil = 2 * Math.PI * Math.pow(D_int / 2, 2) + Math.PI * D_int * H_int;
+      const volConcretoCil = (Math.PI * Math.pow(D_ext / 2, 2) * H_ext) - (Math.PI * Math.pow(D_int / 2, 2) * H_int);
+      const custoCil = volConcretoCil * custoConcreto;
+
+      const r1 = D1_cone / 2, r2 = D2_cone / 2;
+      const geratriz = Math.sqrt(Math.pow(r2 - r1, 2) + Math.pow(H_cone, 2));
+      const areaCone = Math.PI * (r1 * r1 + r2 * r2 + (r1 + r2) * geratriz);
+      const volConcretoCone = areaCone * esp;
+      const custoCone = volConcretoCone * custoConcreto;
+
+      const menorCusto = Math.min(custoCubo, custoCil, custoCone);
+      const fmtBRL = v => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+      document.getElementById("tabelaCustos").innerHTML = `
+        <tr>
+          <td><strong>🟦 Cúbico</strong></td>
+          <td>${areaCubo.toFixed(2)} m²</td>
+          <td>${volConcretoCubo.toFixed(2)} m³</td>
+          <td><strong>${fmtBRL(custoCubo)}</strong></td>
+          <td>${custoCubo === menorCusto ? "🏆 Mais Econômico" : `+${(((custoCubo/menorCusto)-1)*100).toFixed(1)}%`}</td>
+        </tr>
+        <tr>
+          <td><strong>🔵 Cilíndrico</strong></td>
+          <td>${areaCil.toFixed(2)} m²</td>
+          <td>${volConcretoCil.toFixed(2)} m³</td>
+          <td><strong>${fmtBRL(custoCil)}</strong></td>
+          <td>${custoCil === menorCusto ? "🏆 Mais Econômico" : `+${(((custoCil/menorCusto)-1)*100).toFixed(1)}%`}</td>
+        </tr>
+        <tr>
+          <td><strong>📐 Tronco de Cone</strong></td>
+          <td>${areaCone.toFixed(2)} m²</td>
+          <td>${volConcretoCone.toFixed(2)} m³</td>
+          <td><strong>${fmtBRL(custoCone)}</strong></td>
+          <td>${custoCone === menorCusto ? "🏆 Mais Econômico" : `+${(((custoCone/menorCusto)-1)*100).toFixed(1)}%`}</td>
+        </tr>
+      `;
+    }
+
+    window.addEventListener("DOMContentLoaded", calcularTudo);
+  </script>
+</body>
+</html>
